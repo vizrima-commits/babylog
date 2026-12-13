@@ -1,65 +1,101 @@
-<!DOCTYPE html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex"><meta name="referrer" content="no-referrer"><title>Baby log</title><style>
-:root{--bg:#f3f6f8;--card:#fff;--ink:#17252f;--dim:#5b6b76;--line:#d7e0e6;--accent:#1d6f8f;--on:#fff}
-@media (prefers-color-scheme:dark){:root{color-scheme:dark;--bg:#0e161b;--card:#172229;--ink:#e3edf2;--dim:#93a6b2;--line:#2a3a44;--accent:#6cc0de;--on:#08171e}}
-*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.4 system-ui,sans-serif}
-main{max-width:520px;margin:0 auto;padding:16px;display:flex;flex-direction:column;gap:14px}
-button,input,select{font:inherit;color:inherit;background:var(--card);border:1px solid var(--line);border-radius:10px;min-height:48px;padding:8px 10px}
-button:disabled{opacity:.45}[aria-pressed="true"]{background:var(--accent);color:var(--on)}
-.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px}
-#since{font-size:44px;font-weight:700}.dim{color:var(--dim)}
-.grid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}.grid button{min-height:68px;font-weight:700}
-.row{display:flex;gap:8px;margin-top:8px}.row input,.row select{flex:1;min-width:0}
-.tot{display:grid;grid-template-columns:repeat(4,1fr);text-align:center}.tot b{display:block;font-size:26px}
-.item{display:flex;gap:8px;align-items:center;border-top:1px solid var(--line);padding:8px 0}
-.item span{flex:1;overflow-wrap:anywhere}#msg{font-weight:700;color:#c0392b}
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex"><meta name="referrer" content="no-referrer"><title>Baby log</title><style>
+:root{--bg:#f3f6f8;--card:#fff;--ink:#17252f;--dim:#5b6b76;--line:#d7e0e6;--accent:#1d6f8f;--on:#fff;--ok:#1e7a46;--bad:#b3261e;--warn:#a85a00}
+@media (prefers-color-scheme:dark){:root{color-scheme:dark;--bg:#0e161b;--card:#172229;--ink:#e3edf2;--dim:#93a6b2;--line:#2a3a44;--accent:#6cc0de;--on:#08171e;--ok:#2f9e60;--bad:#d9534a;--warn:#f0a94a}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.35 system-ui,sans-serif}
+main{max-width:520px;margin:0 auto;padding:12px 16px 120px;display:flex;flex-direction:column;gap:12px}
+button,input,select{font:inherit;color:inherit;background:var(--card);border:1px solid var(--line);border-radius:12px;min-height:48px;padding:8px 10px}
+button:disabled{opacity:.45}[aria-pressed="true"]{background:var(--accent);color:var(--on)}[hidden]{display:none!important}
+.row{display:flex;gap:8px}.row>*{flex:1;min-width:0}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px}
+h2{font-size:13px;margin:0 0 8px;color:var(--dim);font-weight:600}
+.last{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}
+.last div{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:8px;text-align:center;font-size:13px;color:var(--dim)}
+.last b{display:block;font-size:22px;color:var(--ink);font-variant-numeric:tabular-nums}
+.last .late{border:2px solid var(--bad)}.last .late b{color:var(--bad)}.last .soon{border:2px solid var(--warn)}
+.big{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}.big button{min-height:76px;font-weight:700}
+.big.two{grid-template-columns:1fr 1fr}.big.one{grid-template-columns:1fr}
+.entry{display:grid;grid-template-columns:1fr auto;gap:8px;margin-top:8px}.entry button{font-weight:700}
+.tot{display:grid;grid-template-columns:repeat(4,1fr);text-align:center}.tot b{display:block;font-size:24px}
+.item{display:flex;gap:8px;align-items:center;border-top:1px solid var(--line);padding:8px 0}.item span{flex:1;overflow-wrap:anywhere}
+#bar{position:fixed;left:0;right:0;bottom:0;padding:14px 16px calc(14px + env(safe-area-inset-bottom));display:flex;gap:10px;align-items:center;justify-content:center;font-weight:700;font-size:17px;color:#fff;background:#44525b}
+#bar.ok{background:var(--ok)}#bar.bad{background:var(--bad)}#bar.warn{background:#8a4b00}
+#bar span{max-width:360px}#bar button{color:#fff;background:transparent;border-color:#fff;min-height:44px}
 </style></head><body><main>
-<div class="row" style="margin:0"><button id="Mum" style="flex:1">Mum</button><button id="Dad" style="flex:1">Dad</button></div>
-<div id="msg" role="alert"></div>
-<div class="card"><div class="dim">Time since the last feed started</div><div id="since">-</div><div class="dim" id="note0">Loading...</div></div>
-<div class="card">
-<div class="row" style="margin:0 0 8px"><select id="ago" aria-label="When it happened"><option value="0">Happened just now</option><option value="10">10 minutes ago</option><option value="20">20 minutes ago</option><option value="30">30 minutes ago</option><option value="60">1 hour ago</option><option value="120">2 hours ago</option></select></div>
-<div class="grid">
-<button data-k="feed" data-v="Left breast">Feed: left</button><button data-k="feed" data-v="Right breast">Feed: right</button><button data-k="feed" data-v="Both breasts">Feed: both</button>
-<button data-k="wet">Wet</button><button data-k="dirty">Dirty</button><button data-k="both">Wet + dirty</button></div>
-<div class="row"><input id="ml" type="number" inputmode="numeric" placeholder="ml" aria-label="Millilitres"><button id="bottle">Bottle</button><button id="pump">Pumped</button></div>
-<div class="row"><input id="temp" type="number" inputmode="decimal" step="0.1" placeholder="Temp C" aria-label="Temperature"><button id="tempBtn">Save temp</button></div>
-<div class="row"><input id="text" maxlength="200" placeholder="Note or medicine" aria-label="Note"><button id="textBtn">Save note</button></div>
+<div class="row"><button id="Mum">Mum</button><button id="Dad">Dad</button></div>
+<div class="last"><div id="cFeed">Last feed<b>-</b><span></span></div><div id="cWet">Last wet<b>-</b><span></span></div><div id="cDirty">Last dirty<b>-</b><span></span></div></div>
+<select id="ago" aria-label="When it happened"><option value="0">Happened just now</option><option value="10">10 minutes ago</option><option value="20">20 minutes ago</option><option value="30">30 minutes ago</option><option value="60">1 hour ago</option><option value="120">2 hours ago</option></select>
+<div class="card"><h2>Feeding</h2>
+<div class="big" data-for="Mum"><button data-k="feed" data-v="Left breast">Breast left</button><button data-k="feed" data-v="Right breast">Breast right</button><button data-k="feed" data-v="Both breasts">Both</button></div>
+<div class="big one" data-for="Dad"><button data-k="feed" data-v="Breast">She breastfed him</button></div>
+<div class="entry"><input id="bottle" type="number" inputmode="numeric" placeholder="ml he drank" aria-label="Bottle millilitres"><button id="bottleBtn">He drank a bottle</button></div>
+<div class="entry" data-for="Mum"><input id="pump" type="number" inputmode="numeric" placeholder="ml to store" aria-label="Pumped millilitres"><button id="pumpBtn">I pumped milk</button></div>
 </div>
-<div class="card"><div class="dim">Last 24 hours</div><div class="tot"><div><b id="nFeed">-</b>feeds</div><div><b id="nWet">-</b>wet</div><div><b id="nDirty">-</b>dirty</div><div><b id="nMl">-</b>bottle ml</div></div></div>
-<div class="card"><div class="dim">History</div><div id="list"></div></div>
-<div class="dim">Call the hospital at once if temperature is 37.5 or higher or below 36.5, he will not feed, is very hard to wake, or is breathing hard. Emergency: 1669.</div>
-</main><script>
-var API="https://script.google.com/macros/s/AKfycbzJZqt6wCcdfpMInRRd0Na9Jsd_wYGhC0EuQPJaKza3G3KESYImE4yBCeO2YwMYvkmo/exec",KEY=(location.hash.match(/k=([a-f0-9]+)/)||[])[1]||"",items=[],who="Dad",busy=false;
+<div class="card"><h2>Diaper</h2><div class="big"><button data-k="wet">Pee</button><button data-k="dirty">Poop</button><button data-k="both">Both</button></div></div>
+<div class="card"><h2>Temperature and notes</h2>
+<div class="entry" style="margin-top:0"><input id="temp" type="number" inputmode="decimal" step="0.1" placeholder="Temperature C" aria-label="Temperature"><button id="tempBtn">Save</button></div>
+<div class="entry"><input id="text" maxlength="200" placeholder="Note or medicine" aria-label="Note"><button id="textBtn">Save</button></div></div>
+<div class="card"><h2>Last 24 hours</h2><div class="tot"><div><b id="nFeed">-</b>feeds</div><div><b id="nWet">-</b>pee</div><div><b id="nDirty">-</b>poop</div><div><b id="nMl">-</b>bottle ml</div></div></div>
+<div class="card"><h2>History</h2><div id="list"></div></div>
+<div style="color:var(--dim);font-size:14px">Call the hospital at once if temperature is 37.5 or higher or below 36.5, he will not feed, is very hard to wake, or is breathing hard. Emergency: 1669.</div>
+</main>
+<div id="bar" role="status" aria-live="assertive"><span id="barText">Loading...</span><button id="barBtn" hidden></button></div>
+<script>
+var API="https://script.google.com/macros/s/AKfycbzJZqt6wCcdfpMInRRd0Na9Jsd_wYGhC0EuQPJaKza3G3KESYImE4yBCeO2YwMYvkmo/exec";
+var KEY=(location.hash.match(/k=([a-f0-9]+)/)||[])[1]||"",items=[],who="Dad",busy=false,loaded=false,armed=null;
 function $(i){return document.getElementById(i)}
-function say(t){$("msg").textContent=t}
-function pick(w){who=w;try{localStorage.setItem("who",w)}catch(e){}["Mum","Dad"].forEach(function(n){$(n).setAttribute("aria-pressed",n===w)})}
-var saved;try{saved=localStorage.getItem("who")}catch(e){}pick(saved||"Dad");
+function bar(cls,text,btn,fn){$("bar").className=cls;$("barText").textContent=text;var b=$("barBtn");b.hidden=!btn;b.textContent=btn||"";b.onclick=fn||null}
+function pick(w){who=w;try{localStorage.setItem("who",w)}catch(e){}["Mum","Dad"].forEach(function(n){$(n).setAttribute("aria-pressed",n===w)});
+  document.querySelectorAll("[data-for]").forEach(function(el){el.hidden=el.getAttribute("data-for")!==w})}
+var saved;try{saved=localStorage.getItem("who")}catch(e){}pick(saved==="Mum"?"Mum":"Dad");
 $("Mum").onclick=function(){pick("Mum")};$("Dad").onclick=function(){pick("Dad")};
-function lock(on){busy=on;document.querySelectorAll("[data-k],#bottle,#pump,#tempBtn,#textBtn").forEach(function(b){b.disabled=on})}
-function call(fn,arg,done){
-  if(!KEY){say("This link is incomplete. Use the full link, including the part after #.");return}
-  lock(true);
-  fetch(API,{method:"POST",credentials:"omit",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify({k:KEY,fn:fn,arg:arg})})
-    .then(function(r){return r.json()}).then(function(o){if(!o.ok)throw new Error();items=o.data;lock(false);draw();if(done)done()})
-    .catch(function(){lock(false);say("Not saved or not loaded. Check the internet and try again.")});
+function lock(on){busy=on;document.querySelectorAll("[data-k],#bottleBtn,#pumpBtn,#tempBtn,#textBtn").forEach(function(b){b.disabled=on})}
+function api(fn,arg){
+  return fetch(API,{method:"POST",credentials:"omit",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify({k:KEY,fn:fn,arg:arg})})
+    .then(function(r){return r.json()}).then(function(o){if(!o.ok)throw new Error();items=o.data;loaded=true;draw();return o.data});
 }
-function add(k,v,done){say("");call("add",{t:Date.now()-Number($("ago").value)*60000,k:k,v:v||"",by:who},function(){$("ago").value="0";if(done)done()})}
-document.querySelectorAll("[data-k]").forEach(function(b){b.onclick=function(){add(b.dataset.k,b.dataset.v)}});
-function num(id,min,max){var n=Number($(id).value);if(!(n>=min&&n<=max)){say("Enter a number from "+min+" to "+max+".");return null}return n}
-function ml(kind){var n=num("ml",1,300);if(n!==null)add(kind,String(n),function(){$("ml").value=""})}
-$("bottle").onclick=function(){ml("bottle")};$("pump").onclick=function(){ml("pump")};
-$("tempBtn").onclick=function(){var n=num("temp",34,43);if(n===null)return;add("temp",n.toFixed(1),function(){$("temp").value="";if(n>=37.5||n<36.5)say(n.toFixed(1)+" C is outside the safe range. Call the hospital now.")});if(n>=37.5||n<36.5)say(n.toFixed(1)+" C is outside the safe range. Call the hospital now.")};
-$("textBtn").onclick=function(){var v=$("text").value.trim();if(v)add("note",v,function(){$("text").value=""})};
-function label(e){var m={feed:"Fed: "+e.v,bottle:"Bottle "+e.v+" ml",pump:"Pumped "+e.v+" ml",wet:"Wet diaper",dirty:"Dirty diaper",both:"Wet and dirty",temp:"Temperature "+e.v+" C"};return m[e.k]||e.v}
-function fmt(t){return new Date(t).toLocaleString("en-GB",{day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"})}
-function tick(){
-  var last=items.filter(function(e){return e.k==="feed"||e.k==="bottle"})[0];
-  if(!last){$("since").textContent="-";$("note0").textContent="No feeds logged yet.";return}
-  var m=Math.max(0,Math.floor((Date.now()-last.t)/60000));
-  $("since").textContent=Math.floor(m/60)+"h "+(m%60)+"m";
-  $("since").style.color=m>=180?"#c0392b":m>=150?"#c77700":"";
-  $("note0").textContent=m>=180?"Over 3 hours. Wake him to feed.":label(last)+" at "+fmt(last.t)+" by "+last.by;
+function label(e){var m={feed:"Breastfed"+(e.v==="Breast"?"":": "+e.v),bottle:"Drank bottle "+e.v+" ml",pump:"Pumped "+e.v+" ml",wet:"Pee",dirty:"Poop",both:"Pee and poop",temp:"Temperature "+e.v+" C"};return m[e.k]||e.v}
+function clock(t){return new Date(t).toLocaleTimeString("en-GB",{hour:"2-digit",minute:"2-digit"})}
+function ago(t){var m=Math.max(0,Math.floor((Date.now()-t)/60000));return m<60?m+"m":Math.floor(m/60)+"h "+(m%60)+"m"}
+function same(e,x){return e.k===x.k&&Math.abs(e.t-x.t)<1000}
+function send(entry,done){
+  lock(true);bar("","Saving "+label(entry)+"...");
+  api("add",entry).then(function(){
+    lock(false);$("ago").value="0";if(done)done();
+    var mine=items.filter(function(e){return same(e,entry)})[0];
+    var hot=entry.k==="temp"&&(Number(entry.v)>=37.5||Number(entry.v)<36.5);
+    bar(hot?"bad":"ok",hot?"Saved. "+entry.v+" C is outside the safe range. Call the hospital now.":"\u2713 SAVED: "+label(entry)+" at "+clock(entry.t),
+      mine?"Undo":null,function(){undo(mine.id)});
+    if(navigator.vibrate)navigator.vibrate(60);
+  }).catch(function(){
+    lock(false);
+    bar("bad","NOT SAVED: "+label(entry),"Try again",function(){
+      bar("","Checking...");
+      api("list").then(function(){if(items.some(function(e){return same(e,entry)}))bar("ok","\u2713 SAVED: "+label(entry));else send(entry,done)})
+        .catch(function(){send(entry,done)});
+    });
+  });
 }
+function undo(id){lock(true);bar("","Removing...");api("remove",id).then(function(){lock(false);bar("","Removed.")}).catch(function(){lock(false);bar("bad","Could not undo. Delete it in History.")})}
+function add(k,v,done){
+  if(!loaded){bar("bad","Log not loaded yet. Check the internet.");return}
+  var t=Date.now()-Number($("ago").value)*60000,entry={t:t,k:k,v:v||"",by:who};
+  var groups={feed:["feed","bottle"],bottle:["feed","bottle"],wet:["wet","both"],dirty:["dirty","both"],both:["both","wet","dirty"],pump:["pump"],temp:["temp"]};
+  var near=items.filter(function(e){return (groups[k]||[]).indexOf(e.k)>-1&&Math.abs(e.t-t)<300000})[0];
+  if(near&&armed!==k+v){armed=k+v;bar("warn","Already logged: "+label(near)+" at "+clock(near.t)+" by "+near.by+". Tap the button again only if it is a new one.");return}
+  armed=null;send(entry,done);
+}
+document.querySelectorAll("[data-k]").forEach(function(b){b.onclick=function(){add(b.getAttribute("data-k"),b.getAttribute("data-v"))}});
+function entryBtn(btn,input,kind,min,max){$(btn).onclick=function(){var n=Number($(input).value);if(!(n>=min&&n<=max)){bar("bad","Type a number from "+min+" to "+max+" first. Nothing saved.");return}
+  add(kind,kind==="temp"?n.toFixed(1):String(n),function(){$(input).value=""})}}
+entryBtn("bottleBtn","bottle","bottle",1,300);entryBtn("pumpBtn","pump","pump",1,300);entryBtn("tempBtn","temp","temp",34,43);
+$("textBtn").onclick=function(){var v=$("text").value.trim();if(!v){bar("bad","Type a note first. Nothing saved.");return}add("note",v,function(){$("text").value=""})};
+function card(id,kinds){
+  var el=$(id),e=items.filter(function(x){return kinds.indexOf(x.k)>-1})[0];
+  el.querySelector("b").textContent=e?ago(e.t):"-";
+  el.querySelector("span").textContent=e?clock(e.t)+" "+e.by:"none yet";
+  if(id==="cFeed"){var m=e?(Date.now()-e.t)/60000:0;el.className=m>=180?"late":m>=150?"soon":""}
+}
+function tick(){card("cFeed",["feed","bottle"]);card("cWet",["wet","both"]);card("cDirty",["dirty","both"])}
 function draw(){
   var day=items.filter(function(e){return Date.now()-e.t<86400000});
   function count(a){return day.filter(function(e){return a.indexOf(e.k)>-1}).length}
@@ -68,12 +104,14 @@ function draw(){
   var l=$("list");l.textContent="";
   items.slice(0,50).forEach(function(e){
     var d=document.createElement("div"),s=document.createElement("span"),b=document.createElement("button");
-    d.className="item";s.textContent=fmt(e.t)+" - "+label(e)+" ("+e.by+")";b.textContent="Delete";
-    b.onclick=function(){if(b.textContent==="Delete"){b.textContent="Tap again";setTimeout(function(){b.textContent="Delete"},3000)}else call("remove",e.id)};
+    d.className="item";s.textContent=clock(e.t)+"  "+label(e)+" ("+e.by+")"+(new Date(e.t).toDateString()===new Date().toDateString()?"":" "+new Date(e.t).toLocaleDateString("en-GB",{day:"numeric",month:"short"}));b.textContent="Delete";
+    b.onclick=function(){if(b.textContent==="Delete"){b.textContent="Tap again";setTimeout(function(){b.textContent="Delete"},3000)}else undo(e.id)};
     d.appendChild(s);d.appendChild(b);l.appendChild(d);
   });
   tick();
 }
-call("list",null);
-setInterval(function(){tick();if(!busy)call("list",null)},60000);
+function load(){if(busy)return;api("list").then(function(){if($("barText").textContent==="Loading..."||$("bar").className==="bad")bar("","Ready. Green bar = saved.")}).catch(function(){bar("bad","Cannot load the log. Check the internet.","Retry",load)})}
+if(!KEY)bar("bad","This link is incomplete. Use the full link, including the part after #.");else load();
+setInterval(function(){tick();if(!document.hidden)load()},60000);
+document.addEventListener("visibilitychange",function(){if(!document.hidden&&KEY)load()});
 </script></body></html>
