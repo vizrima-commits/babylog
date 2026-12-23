@@ -17,12 +17,14 @@ h2{font-size:13px;margin:0 0 8px;color:var(--dim);font-weight:600}
 .entry{display:grid;grid-template-columns:1fr auto;gap:8px;margin-top:8px}.entry button{font-weight:700}
 .tot{display:grid;grid-template-columns:repeat(4,1fr);text-align:center}.tot b{display:block;font-size:24px}
 .item{display:flex;gap:8px;align-items:center;border-top:1px solid var(--line);padding:8px 0}.item span{flex:1;overflow-wrap:anywhere}
+.head{display:flex;gap:8px;align-items:center}.head span{flex:1;font-size:18px}.head b{font-size:22px}.head button{font-weight:700}
 #bar{position:fixed;left:0;right:0;bottom:0;padding:14px 16px calc(14px + env(safe-area-inset-bottom));display:flex;gap:10px;align-items:center;justify-content:center;font-weight:700;font-size:17px;color:#fff;background:#44525b}
 #bar.ok{background:var(--ok)}#bar.bad{background:var(--bad)}#bar.warn{background:#8a4b00}
 #bar span{max-width:360px}#bar button{color:#fff;background:transparent;border-color:#fff;min-height:44px}
 </style></head><body><main>
 <div class="row"><button id="Mum">Mum</button><button id="Dad">Dad</button></div>
 <div class="last"><div id="cFeed">Last feed<b>-</b><span></span></div><div id="cWet">Last wet<b>-</b><span></span></div><div id="cDirty">Last dirty<b>-</b><span></span></div></div>
+<div class="card head"><span>Next sleep: turn his head <b id="side">...</b></span><button id="headBtn">Done</button></div>
 <select id="ago" aria-label="When it happened"><option value="0">Happened just now</option><option value="10">10 minutes ago</option><option value="20">20 minutes ago</option><option value="30">30 minutes ago</option><option value="60">1 hour ago</option><option value="120">2 hours ago</option></select>
 <div class="card"><h2>Feeding</h2>
 <div class="big" data-for="Mum"><button data-k="feed" data-v="Left breast">Breast left</button><button data-k="feed" data-v="Right breast">Breast right</button><button data-k="feed" data-v="Both breasts">Both</button></div>
@@ -31,6 +33,10 @@ h2{font-size:13px;margin:0 0 8px;color:var(--dim);font-weight:600}
 <div class="entry" data-for="Mum"><input id="pump" type="number" inputmode="numeric" placeholder="ml to store" aria-label="Pumped millilitres"><button id="pumpBtn">I pumped milk</button></div>
 </div>
 <div class="card"><h2>Diaper</h2><div class="big"><button data-k="wet">Pee</button><button data-k="dirty">Poop</button><button data-k="both">Both</button></div></div>
+<div class="card"><h2>Head care</h2>
+<div class="entry" style="margin-top:0"><span>Tummy time today: <b id="tummy">0</b> min<br><small>Awake and watched. Goal by 2 months: about 30 min a day.</small></span><button id="tummyBtn">+2 min</button></div>
+<div id="check" hidden><p><b>Weekly check:</b> look at his head from above.</p><div class="row"><button id="evenBtn">Looks even</button><button id="flatBtn">Flat on one side</button></div></div>
+<p style="margin:8px 0 0;color:var(--dim);font-size:14px">Back to sleep, in his own bassinet. No head pillows or positioners.</p></div>
 <div class="card"><h2>Temperature and notes</h2>
 <div class="entry" style="margin-top:0"><input id="temp" type="number" inputmode="decimal" step="0.1" placeholder="Temperature C" aria-label="Temperature"><button id="tempBtn">Save</button></div>
 <div class="entry"><input id="text" maxlength="200" placeholder="Note or medicine" aria-label="Note"><button id="textBtn">Save</button></div></div>
@@ -48,7 +54,7 @@ function pick(w){who=w;try{localStorage.setItem("who",w)}catch(e){}["Mum","Dad"]
   document.querySelectorAll("[data-for]").forEach(function(el){el.hidden=el.getAttribute("data-for")!==w})}
 var saved;try{saved=localStorage.getItem("who")}catch(e){}pick(saved==="Mum"?"Mum":"Dad");
 $("Mum").onclick=function(){pick("Mum")};$("Dad").onclick=function(){pick("Dad")};
-function lock(on){busy=on;document.querySelectorAll("[data-k],#bottleBtn,#pumpBtn,#tempBtn,#textBtn").forEach(function(b){b.disabled=on})}
+function lock(on){busy=on;document.querySelectorAll("[data-k],#headBtn,#tummyBtn,#evenBtn,#flatBtn,#bottleBtn,#pumpBtn,#tempBtn,#textBtn").forEach(function(b){b.disabled=on})}
 function api(fn,arg){
   return fetch(API,{method:"POST",credentials:"omit",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify({k:KEY,fn:fn,arg:arg})})
     .then(function(r){return r.json()}).then(function(o){if(!o.ok)throw new Error();items=o.data;loaded=true;draw();return o.data});
@@ -60,12 +66,12 @@ function same(e,x){return e.k===x.k&&Math.abs(e.t-x.t)<1000}
 function send(entry,done){
   lock(true);bar("","Saving "+label(entry)+"...");
   api("add",entry).then(function(){
-    lock(false);$("ago").value="0";if(done)done();
+    lock(false);$("ago").value="0";
     var mine=items.filter(function(e){return same(e,entry)})[0];
     var hot=entry.k==="temp"&&(Number(entry.v)>=37.5||Number(entry.v)<36.5);
     bar(hot?"bad":"ok",hot?"Saved. "+entry.v+" C is outside the safe range. Call the hospital now.":"\u2713 SAVED: "+label(entry)+" at "+clock(entry.t),
       mine?"Undo":null,function(){undo(mine.id)});
-    if(navigator.vibrate)navigator.vibrate(60);
+    if(navigator.vibrate)navigator.vibrate(60);if(done)done();
   }).catch(function(){
     lock(false);
     bar("bad","NOT SAVED: "+label(entry),"Try again",function(){
@@ -84,6 +90,13 @@ function add(k,v,done){
   if(near&&armed!==k+v){armed=k+v;bar("warn","Already logged: "+label(near)+" at "+clock(near.t)+" by "+near.by+". Tap the button again only if it is a new one.");return}
   armed=null;send(entry,done);
 }
+$("headBtn").onclick=function(){
+  var h=noted("Head: ")[0];
+  if(h&&Date.now()-h.t<300000&&armed!=="head"){armed="head";bar("warn","Head side was just logged at "+clock(h.t)+" by "+h.by+". Tap Done again only if you laid him down again.");return}
+  add("note","Head: "+nextSide())};
+$("tummyBtn").onclick=function(){add("note","Tummy: 2 min")};
+$("evenBtn").onclick=function(){add("note","Check: head looks even")};
+$("flatBtn").onclick=function(){add("note","Check: flat on one side",function(){bar("warn","Saved. Tell the paediatrician about the flat side.")})};
 document.querySelectorAll("[data-k]").forEach(function(b){b.onclick=function(){add(b.getAttribute("data-k"),b.getAttribute("data-v"))}});
 function entryBtn(btn,input,kind,min,max){$(btn).onclick=function(){var n=Number($(input).value);if(!(n>=min&&n<=max)){bar("bad","Type a number from "+min+" to "+max+" first. Nothing saved.");return}
   add(kind,kind==="temp"?n.toFixed(1):String(n),function(){$(input).value=""})}}
@@ -95,7 +108,16 @@ function card(id,kinds){
   el.querySelector("span").textContent=e?clock(e.t)+" "+e.by:"none yet";
   if(id==="cFeed"){var m=e?(Date.now()-e.t)/60000:0;el.className=m>=180?"late":m>=150?"soon":""}
 }
-function tick(){card("cFeed",["feed","bottle"]);card("cWet",["wet","both"]);card("cDirty",["dirty","both"])}
+function noted(p){return items.filter(function(e){return e.k==="note"&&String(e.v).indexOf(p)===0})}
+function nextSide(){var h=noted("Head: ")[0];return h&&h.v==="Head: RIGHT"?"LEFT":"RIGHT"}
+function headCare(){
+  var side=nextSide();$("side").textContent=side==="LEFT"?"\u2B05 LEFT":"RIGHT \u27A1";
+  var today=new Date().toDateString();
+  $("tummy").textContent=2*noted("Tummy: ").filter(function(e){return new Date(e.t).toDateString()===today}).length;
+  var last=noted("Check: ")[0],from=last?last.t:(items.length?items[items.length-1].t:Date.now());
+  $("check").hidden=Date.now()-from<7*86400000;
+}
+function tick(){headCare();card("cFeed",["feed","bottle"]);card("cWet",["wet","both"]);card("cDirty",["dirty","both"])}
 function draw(){
   var day=items.filter(function(e){return Date.now()-e.t<86400000});
   function count(a){return day.filter(function(e){return a.indexOf(e.k)>-1}).length}
